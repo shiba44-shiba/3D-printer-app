@@ -1,0 +1,21 @@
+{
+  "name": "resumatch-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI-powered resume tailoring and job matching platform",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n web,api,ai -c cyan,green,magenta \"npm run dev -w @resumatch/web\" \"npm run dev -w @resumatch/api\" \"npm run dev -w @resumatch/ai-service\"",
+    "dev:web": "npm run dev -w @resumatch/web",
+    "dev:api": "npm run dev -w @resumatch/api",
+    "dev:ai": "npm run dev -w @resumatch/ai-service",
+    "build": "npm run build -w @resumatch/web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "playwright": "^1.53.0"
+  }
+}
