@@ -69,6 +69,21 @@ const companySchema = z.object({
   jobDescriptionText: z.string().min(20)
 });
 
+const networkingSchema = z.object({
+  companyName: z.string().min(2),
+  jobDescriptionText: z.string().min(20)
+});
+
+const onlineJobSearchSchema = z.object({
+  query: z.string().min(2),
+  limit: z.number().int().min(1).max(20).optional()
+});
+
+const articleSchema = z.object({
+  roleTitle: z.string().min(2),
+  jobDescriptionText: z.string().min(20)
+});
+
 function tokenize(input) {
   return input
     .toLowerCase()
@@ -115,6 +130,46 @@ function cleanTopKeywords(text, limit = 12) {
   return topKeywords(text, limit)
     .map(normalizeToken)
     .filter((token) => token.length > 2);
+}
+
+function buildCareerArticles(roleTitle, keywords) {
+  const normalizedRole = roleTitle.toLowerCase();
+  const isEngineering = normalizedRole.includes("engineer") || normalizedRole.includes("developer") || keywords.includes("react") || keywords.includes("node");
+
+  const base = [
+    {
+      title: "How to Write a Resume That Gets Interviews",
+      source: "Indeed Career Guide",
+      url: "https://www.indeed.com/career-advice/resumes-cover-letters/how-to-make-a-resume"
+    },
+    {
+      title: "STAR Method for Behavioral Interviews",
+      source: "The Muse",
+      url: "https://www.themuse.com/advice/star-interview-method"
+    },
+    {
+      title: "How to Network for Jobs",
+      source: "Harvard Business Review",
+      url: "https://hbr.org/2022/02/a-beginners-guide-to-networking"
+    }
+  ];
+
+  if (isEngineering) {
+    base.unshift(
+      {
+        title: "Developer Roadmaps and Skill Paths",
+        source: "roadmap.sh",
+        url: "https://roadmap.sh/"
+      },
+      {
+        title: "Engineering Interview Preparation Guide",
+        source: "freeCodeCamp",
+        url: "https://www.freecodecamp.org/news/coding-interviews-for-dummies-5e048933b82b/"
+      }
+    );
+  }
+
+  return base.slice(0, 6);
 }
 
 function extractSections(resumeText) {
@@ -208,6 +263,75 @@ app.post("/jobs/analyze", (req, res) => {
   return res.json({ keywords, totalKeywords: keywords.length, seniority });
 });
 
+app.post("/jobs/online-search", async (req, res) => {
+  const parsed = onlineJobSearchSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Invalid payload", details: parsed.error.flatten() });
+  }
+
+  const limit = parsed.data.limit || 10;
+
+  try {
+    const remoteUrl = `https://remotive.com/api/remote-jobs?search=${encodeURIComponent(parsed.data.query)}`;
+    const response = await fetch(remoteUrl);
+    if (!response.ok) {
+      throw new Error("Remotive lookup failed");
+    }
+
+    const payload = await response.json();
+    const jobs = (payload.jobs || []).slice(0, limit).map((job) => ({
+      title: job.title,
+      company: job.company_name,
+      location: job.candidate_required_location || "Remote",
+      category: job.category,
+      publicationDate: job.publication_date,
+      url: job.url
+    }));
+
+    if (jobs.length === 0) {
+      const fallback = [
+        {
+          title: `${sentenceCase(parsed.data.query)} (Sample)` ,
+          company: "Example Tech",
+          location: "Remote - US",
+          category: "Software Development",
+          publicationDate: new Date().toISOString(),
+          url: "https://remotive.com/"
+        },
+        {
+          title: `${sentenceCase(parsed.data.query)} (Sample)` ,
+          company: "Northwind Labs",
+          location: "Canada / Remote",
+          category: "Software Development",
+          publicationDate: new Date().toISOString(),
+          url: "https://remotive.com/"
+        }
+      ];
+
+      return res.json({ jobs: fallback.slice(0, limit), source: "Remotive", notice: "Live results were empty, showing sample opportunities." });
+    }
+
+    return res.json({ jobs, source: "Remotive" });
+  } catch {
+    return res.json({
+      jobs: [],
+      source: "Remotive",
+      notice: "Could not fetch online jobs right now. Try again in a moment."
+    });
+  }
+});
+
+app.post("/career/articles", (req, res) => {
+  const parsed = articleSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Invalid payload", details: parsed.error.flatten() });
+  }
+
+  const keywords = cleanTopKeywords(parsed.data.jobDescriptionText, 10);
+  const articles = buildCareerArticles(parsed.data.roleTitle, keywords);
+  return res.json({ articles });
+});
+
 app.post("/resume/parse", (req, res) => {
   const parsed = resumeOnlySchema.safeParse(req.body);
   if (!parsed.success) {
@@ -271,6 +395,40 @@ app.post("/resume/tailor", (req, res) => {
       add: score.matchedSkills.slice(0, 6).map((skill) => `Add stronger evidence for ${skill}.`),
       fix: score.missingSkills.slice(0, 6).map((skill) => `Fix gap by adding ${skill} proof in experience bullets.`)
     }
+  });
+});
+
+app.post("/resume/multi-version", (req, res) => {
+  const parsed = scoreRequestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Invalid payload", details: parsed.error.flatten() });
+  }
+
+  const score = calculateLocalScore(parsed.data.resumeText, parsed.data.jobDescriptionText);
+  const top = cleanTopKeywords(parsed.data.jobDescriptionText, 6);
+  const baseLine = score.matchedSkills.slice(0, 4).join(", ") || "full-stack execution";
+
+  return res.json({
+    versions: [
+      {
+        id: "minimalist",
+        title: "Minimalist ATS Version",
+        summary: `Outcome-driven engineer focused on ${baseLine}. Emphasis on clarity and ATS-friendly phrasing.`,
+        focus: top.slice(0, 3)
+      },
+      {
+        id: "modern",
+        title: "Modern Product Version",
+        summary: `Product-minded builder shipping measurable improvements across ${baseLine}. Balanced technical depth and business outcomes.`,
+        focus: top.slice(1, 4)
+      },
+      {
+        id: "creative",
+        title: "Creative Storytelling Version",
+        summary: `Narrative-style profile highlighting cross-functional wins and signature projects tied to ${baseLine}.`,
+        focus: top.slice(2, 5)
+      }
+    ]
   });
 });
 
@@ -344,6 +502,52 @@ app.post("/company/research", (req, res) => {
       "Match evidence and impact metrics to business outcomes.",
       "Keep summary focused on role-relevant accomplishments."
     ]
+  });
+});
+
+app.post("/networking/recommendations", (req, res) => {
+  const parsed = networkingSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Invalid payload", details: parsed.error.flatten() });
+  }
+
+  const keywords = cleanTopKeywords(parsed.data.jobDescriptionText, 4);
+  return res.json({
+    targets: [
+      {
+        type: "Hiring Manager",
+        suggestion: `Find the engineering manager at ${parsed.data.companyName} and reference ${keywords[0] || "role priorities"}.`
+      },
+      {
+        type: "Team Engineer",
+        suggestion: `Connect with an IC on the team and ask about day-to-day use of ${keywords[1] || "the stack"}.`
+      },
+      {
+        type: "Recruiter",
+        suggestion: `Message recruiter with a concise fit summary tied to ${keywords[2] || "core requirements"}.`
+      }
+    ],
+    outreachTemplate: `Hi, I am exploring the ${parsed.data.companyName} opportunity and noticed strong overlap in ${keywords.join(", ")}. I would appreciate a quick conversation about team goals and impact expectations.`
+  });
+});
+
+app.post("/dashboard/summary", (req, res) => {
+  const parsed = scoreRequestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Invalid payload", details: parsed.error.flatten() });
+  }
+
+  const score = calculateLocalScore(parsed.data.resumeText, parsed.data.jobDescriptionText);
+  const atsApprox = Math.max(45, Math.min(100, score.keywordCoverage + 20));
+  const readiness = Math.round((score.fitScore * 0.55) + (atsApprox * 0.45));
+
+  return res.json({
+    kpis: {
+      matchScore: score.fitScore,
+      atsScore: atsApprox,
+      readinessScore: readiness,
+      missingSkills: score.missingSkills.length
+    }
   });
 });
 

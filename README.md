@@ -1,387 +1,549 @@
 # ResuMatch AI
 
-ResuMatch AI is an AI-powered resume builder and job matcher that helps users create highly targeted resumes, identify skill gaps, and improve application outcomes.
+ResuMatch AI is an AI-powered resume tailoring and job-matching platform.
 
-## Current Repository Status
+It helps users:
 
-This repository now includes a runnable MVP scaffold with:
+1. Parse and improve resumes.
+2. Match resumes against jobs.
+3. Identify skill gaps.
+4. Generate tailored cover letters.
+5. Track applications and resume versions.
+6. Discover hiring locations and role-related learning resources.
 
-1. Web app: React + Vite at apps/web
-2. API service: Node.js + Express at apps/api
-3. AI service: Python + FastAPI at apps/ai-service
-4. Shared contracts: Type definitions at packages/shared-types
+## What You Get In This Repository
 
-## Quick Start
+This repo is a runnable monorepo with three services:
 
-1. Install JavaScript dependencies:
+1. Web app (React + Vite): `apps/web`
+2. API service (Node.js + Express): `apps/api`
+3. AI service (Python + FastAPI): `apps/ai-service`
+
+It also includes shared type contracts in `packages/shared-types`.
+
+## Who This README Is For
+
+This guide is written to be beginner-friendly.
+
+If you are:
+
+1. A developer trying to run the project locally
+2. A teammate integrating with the API
+3. A contributor extending features
+
+You should be able to get started end-to-end from this file.
+
+## Table Of Contents
+
+1. Prerequisites
+2. Quick Start (5 minutes)
+3. Project Structure
+4. Environment Variables
+5. Running Services Individually
+6. Deploy To A Real Website
+7. API Reference (Comprehensive)
+8. Typical App Flows
+9. Debugging and Troubleshooting
+10. Screenshots
+11. Development Notes and Next Steps
+
+## Prerequisites
+
+Install these first:
+
+1. Node.js 20+
+2. npm 10+
+3. Python 3.10+
+4. pip
+
+Check versions:
+
+```bash
+node -v
+npm -v
+python3 --version
+pip --version
+```
+
+## Quick Start (5 Minutes)
+
+### 1) Install JavaScript dependencies
 
 ```bash
 npm install
 ```
 
-2. Install Python dependencies:
+### 2) Install Python dependencies
 
 ```bash
 python3 -m pip install -r apps/ai-service/requirements.txt
 ```
 
-3. Run all services in parallel:
+### 3) Start all services
 
 ```bash
 npm run dev
 ```
 
-4. Open the app:
+### 4) Open the app
 
-```bash
-http://localhost:5173
-```
+`http://localhost:5173`
 
-## Repository Structure
+## Project Structure
 
 ```text
 apps/
-	web/               # React frontend
-	api/               # Express orchestration API
-	ai-service/        # FastAPI NLP and scoring service
+  web/                 React dashboard and wizard UI
+  api/                 Express API and orchestration logic
+  ai-service/          FastAPI scoring/AI utility service
 packages/
-	shared-types/      # Shared request/response contracts
+  shared-types/        Shared request/response interfaces
+screenshots/           Captured UI states
+.env.example           Environment template
+package.json           Root workspaces + scripts
 ```
 
-## UI/UX and Module Mapping (Implemented)
-
-### Dashboard Tabs
-
-1. Resume
-2. Job Matches
-3. Analytics
-4. Learning
-5. Applications
-
-### Wizard Flow
-
-1. Upload Resume
-2. Add Job
-3. AI Suggestions
-4. Tailored Resume
-5. Download/Apply
-
-### Visual and Interaction Patterns
-
-1. Match score feedback with bands and icons: fire, bolt, check.
-2. Skill gap visuals with bars and pie summary.
-3. Suggestion highlighting with add/fix color coding.
-4. Click-to-edit suggestion rows and tooltip explanations.
-5. Drag-and-drop resume area for quick text-based uploads.
-6. Theme toggle and template style switcher.
-
-### AI-Friendly Module Contract Map
+## Environment Variables
+
+Copy values from `.env.example`.
+
+Current defaults used by the app:
+
+```env
+NODE_ENV=development
+API_PORT=4000
+AI_SERVICE_URL=http://localhost:8000
+AI_PORT=8000
+VITE_API_BASE=http://localhost:4000
+```
 
-| Module | Input | Endpoint | Output |
-|---|---|---|---|
-| Resume Parser | Resume text | POST /resume/parse | sections, detectedSkills, softSkills |
-| Job Analyzer | Job description | POST /jobs/analyze | keywords, seniority |
-| Match Scorer | Resume + Job | POST /match/score | fitScore, gap list, score band |
-| Resume Tailor | Resume + Job | POST /resume/tailor | tailored summary, add/fix highlights |
-| Keyword Density | Resume + Job | POST /keyword-density | underused/overused keyword states |
-| Soft Skill Analyzer | Resume | POST /soft-skills/analyze | found skills, rewrite tips |
-| Project Optimizer | Resume + Job | POST /projects/recommend | project emphasis recommendations |
-| Company Research | Company + Job | POST /company/research | tone recommendations |
-| Salary Predictor | Job + Location | POST /salary/estimate | pay range + benefits |
-| Skill Gap Advisor | Resume + Job | POST /skills/roadmap | monthly learning roadmap |
-| Interview Coach | Resume + Job | POST /interview/questions | question list |
-| Cover Letter Generator | Resume + Job | POST /cover-letter/generate | tailored cover letter |
-| ATS Checker | Resume | POST /ats/check | ATS score + warnings |
-| Resume Versioning | Resume + Job + title | POST/GET /resume/versions | saved variants |
-| Application Tracker | Company + role + status | POST/GET /applications | trackable records |
-| Notification Planner | Resume + Job | POST /notifications/recommend | reminders and nudges |
-
-## Vision
-
-Build a full AI career assistant that can:
-
-1. Understand a user profile, resume, and target jobs.
-2. Tailor resumes and cover letters per job.
-3. Score job fit, explain gaps, and suggest upskilling.
-4. Prepare users for interviews.
-5. Track outcomes and optimize over time.
-
-## Core Product Pillars
-
-1. Resume intelligence:
-	- Parsing, structuring, rewriting, ATS optimization, and multi-version generation.
-2. Job intelligence:
-	- Job description parsing, keyword extraction, fit scoring, and trend insights.
-3. Career growth:
-	- Skill gap analysis, learning recommendations, roadmap planning, and progress tracking.
-4. Application acceleration:
-	- Cover letters, networking guidance, job alerts, and optional auto-apply workflows.
+### API Keys
 
-## AI Feature Map
+No external API key is required for core local development right now.
 
-### 1) Smart Resume Tailoring
+Optional future integrations may use keys (OpenAI, job boards, etc.), but this implementation works without them.
 
-1. Keyword Optimization AI
-2. ATS Compliance AI
-3. Tone and Style AI
-4. Accomplishment Generator AI
-5. Skill Emphasis AI
+## Running Services Individually
 
-### 2) Job Matching and Gap Analysis
+If you do not want all services together:
 
-1. Skill Gap Detector AI
-2. Job Fit Scorer AI (0-100)
-3. Career Path Suggestion AI
-4. Salary Prediction AI
-5. Trend Analysis AI
+```bash
+npm run dev:web
+npm run dev:api
+npm run dev:ai
+```
 
-### 3) Cover Letter and Networking
+## Deploy To A Real Website
 
-1. Cover Letter Generator AI
-2. LinkedIn Profile Optimizer AI
-3. Networking Recommendation AI
+This section explains the easiest production path for this project:
 
-### 4) Interview Preparation
+1. Frontend on Vercel
+2. API on Render
+3. AI service on Render
 
-1. Question Generator AI
-2. Answer Suggestion AI
-3. Mock Interview AI
-4. Behavioral Analysis AI
+This split is beginner-friendly and works well for small to medium traffic.
 
-### 5) Content Enhancement
+### Before You Deploy
 
-1. Paraphrasing AI
-2. Grammar and Readability AI
-3. Portfolio and Project Optimizer AI
-4. Multi-Version AI
+1. Push your repo to GitHub.
+2. Make sure local checks pass:
 
-### 6) Learning and Upskilling
+```bash
+npm run build -w @resumatch/web
+node --check apps/api/src/index.js
+curl -sS http://localhost:4000/health
+curl -sS http://localhost:8000/health
+```
 
-1. Course Recommendation AI
-2. Micro-Goal Planner AI
-3. Skill Progress Tracker AI
+3. Keep a copy of required environment variables:
+  - `API_PORT`
+  - `AI_SERVICE_URL`
+  - `VITE_API_BASE`
 
-### 7) Automation and Productivity
+### Deploy API Service (Render)
 
-1. Auto Apply AI (optional and policy-sensitive)
-2. Job Scraper AI
-3. Notification AI
-4. Resume Update Reminder AI
+1. Create a Render account and click New + Web Service.
+2. Connect your GitHub repository.
+3. Configure:
+  - Name: `resumatch-api`
+  - Root directory: `apps/api`
+  - Runtime: `Node`
+  - Build command: `npm install`
+  - Start command: `npm run start`
+4. Add environment variables:
+  - `API_PORT=10000`
+  - `AI_SERVICE_URL=https://YOUR-AI-SERVICE.onrender.com`
+5. Deploy and copy the public URL.
 
-### 8) Analytics and Insights
+### Deploy AI Service (Render)
 
-1. Match Trend AI
-2. Resume Strength Score AI
-3. Recruiter Engagement AI
+1. Create another Render Web Service.
+2. Configure:
+  - Name: `resumatch-ai-service`
+  - Root directory: `apps/ai-service`
+  - Runtime: `Python`
+  - Build command: `pip install -r requirements.txt`
+  - Start command: `python3 -m uvicorn app.main:app --host 0.0.0.0 --port 10000`
+3. Add environment variables:
+  - `AI_PORT=10000`
+4. Deploy and copy the public URL.
+5. Go back to API Render service and set:
+  - `AI_SERVICE_URL=https://YOUR-AI-SERVICE.onrender.com`
+6. Redeploy API service once after updating this variable.
 
-## User Flow
+### Deploy Frontend (Vercel)
 
-1. Sign up / login (email + OAuth).
-2. Upload resume or create from template.
-3. Parse and structure resume content.
-4. Paste/import job description or URL.
-5. AI analyzes requirements and computes fit score.
-6. AI proposes resume improvements and skill gaps.
-7. Generate tailored resume and cover letter.
-8. Export PDF/DOCX and save version history.
-9. Track outcomes and get upskilling recommendations.
+1. Create a Vercel account and import your GitHub repo.
+2. Configure project:
+  - Framework preset: `Vite`
+  - Root directory: `apps/web`
+  - Build command: `npm run build`
+  - Output directory: `dist`
+3. Add environment variable:
+  - `VITE_API_BASE=https://YOUR-API-SERVICE.onrender.com`
+4. Deploy and open the generated Vercel URL.
 
-## Suggested Architecture
+### Connect A Real Domain (Optional)
 
-### Frontend
+1. In Vercel, open your project Settings -> Domains.
+2. Add your domain (example: `app.yourdomain.com`).
+3. Follow Vercel DNS instructions at your domain provider.
+4. For API and AI services on Render, you can also attach custom domains in Render settings.
 
-1. React (web) with TypeScript.
-2. Tailwind CSS for UI.
-3. State management via React Query + lightweight local store.
-4. Document editor components for resume and cover letter drafting.
+### Production Validation Checklist
 
-### Backend
+After deployment, test these from your deployed frontend and by direct curl:
 
-1. API service: Node.js (Express or NestJS) for auth, billing, workflow orchestration.
-2. AI service: Python (FastAPI) for NLP, scoring, and generation pipelines.
-3. Async jobs: Redis + queue workers (BullMQ or Celery).
+1. API health:
 
-### Data Layer
+```bash
+curl -sS https://YOUR-API-SERVICE.onrender.com/health
+```
 
-1. PostgreSQL for users, resumes, jobs, scores, analytics.
-2. Redis for caching and rate limiting.
-3. Object storage (S3/GCS/Azure Blob) for original files and exports.
-4. Optional vector DB (pgvector or dedicated store) for semantic matching.
+2. AI health:
 
-### Integrations
+```bash
+curl -sS https://YOUR-AI-SERVICE.onrender.com/health
+```
 
-1. OpenAI/Hugging Face models.
-2. OAuth: Google + LinkedIn.
-3. Job sources: LinkedIn/Indeed/company pages (respect ToS).
-4. Email/push notifications.
+3. Core scoring path:
 
-## AI/ML Pipeline Design
+```bash
+curl -sS -X POST https://YOUR-API-SERVICE.onrender.com/match/score \
+  -H 'Content-Type: application/json' \
+  -d '{"resumeText":"Engineer with React Node AWS testing","jobDescriptionText":"Need React TypeScript Node AWS"}'
+```
 
-### Resume Parsing Pipeline
+4. Online hiring search path:
 
-1. Ingest PDF/DOCX/TXT.
-2. OCR fallback for image-heavy PDFs.
-3. Section segmentation (contact, summary, experience, education, skills, projects).
-4. Entity extraction (skills, tools, certifications, dates, organizations).
-5. Normalization to canonical schema.
+```bash
+curl -sS -X POST https://YOUR-API-SERVICE.onrender.com/jobs/online-search \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"frontend engineer","limit":3}'
+```
 
-### Job Parsing Pipeline
+### Alternative One-Host Deployment (Advanced)
 
-1. Ingest job text/URL.
-2. Extract responsibilities, required/preferred qualifications, seniority, location.
-3. Build weighted keyword graph (hard skills, soft skills, domain terms).
+If you want all services in one host (VM/container), you can:
 
-### Matching and Scoring
+1. Build web app static files.
+2. Serve web via Nginx.
+3. Run API and AI as systemd services behind reverse proxy.
+4. Point frontend API base to your same-domain API path.
 
-Proposed fit score:
+The split Vercel + Render setup above is simpler for most users.
 
-$$
-	ext{Fit} = 0.35K + 0.30S + 0.20E + 0.10I + 0.05L
-$$
+## API Reference (Comprehensive)
 
-Where:
+Base URL (local): `http://localhost:4000`
 
-1. $K$: keyword overlap score
-2. $S$: skill coverage score
-3. $E$: experience relevance score
-4. $I$: industry/domain alignment
-5. $L$: location/work-mode compatibility
+### Health
 
-### Tailoring Generation Loop
+1. `GET /health`
 
-1. Detect missing/misaligned content.
-2. Generate candidate rewrites.
-3. Run ATS and readability checks.
-4. Rank alternatives by fit gain and factual consistency.
-5. Present explainable suggestions (what changed and why).
+Response:
 
-### Guardrails
+```json
+{
+  "status": "ok",
+  "service": "api",
+  "timestamp": "2026-03-17T00:00:00.000Z"
+}
+```
 
-1. No fabrication policy for achievements and credentials.
-2. Confidence labels for inferred suggestions.
-3. User approval required before final export.
-4. PII protection and encryption at rest/in transit.
+### Resume and Job Analysis
 
-## Data Model (MVP)
+1. `POST /resume/parse`
 
-1. users
-2. resumes
-3. resume_versions
-4. job_descriptions
-5. match_results
-6. skill_gaps
-7. cover_letters
-8. interview_sessions
-9. learning_plans
-10. notifications
+Body:
 
-Example entities:
+```json
+{
+  "resumeText": "..."
+}
+```
 
-1. ResumeVersion
-	- id, user_id, resume_id, content_json, ats_score, readability_score, created_at
-2. MatchResult
-	- id, user_id, resume_version_id, job_id, fit_score, missing_skills_json, recommendations_json
+Returns extracted sections, skills, soft skills.
 
-## API Surface (MVP)
+2. `POST /jobs/analyze`
 
-1. POST /auth/signup
-2. POST /auth/login
-3. POST /resumes/upload
-4. POST /resumes/parse
-5. POST /jobs/parse
-6. POST /match/score
-7. POST /resume/tailor
-8. POST /cover-letter/generate
-9. GET /analytics/dashboard
-10. POST /learning/recommendations
-
-## ATS Optimization Rules
-
-1. Use single-column layout for ATS-safe export mode.
-2. Standard headings: Summary, Experience, Skills, Education, Certifications.
-3. Avoid table-heavy structures and icon-only labels.
-4. Enforce keyword density bounds to avoid stuffing.
-5. Validate date formats and chronology consistency.
-
-## Security and Privacy
-
-1. Encrypt files and sensitive fields.
-2. Role-based access and audit logging.
-3. Consent-based processing for personal data.
-4. Retention controls and account-level data deletion.
-5. Vendor risk review for external AI providers.
-
-## Monetization
-
-1. Free tier: limited monthly tailored resumes.
-2. Premium tier: unlimited tailoring, cover letters, advanced analytics.
-3. Add-ons: interview coaching, human review, course affiliate links.
-
-## MVP Scope (Phase 1)
-
-Ship these first:
-
-1. Auth + profile
-2. Resume upload and parsing
-3. Job description parsing
-4. Match score + gap analysis
-5. Resume tailoring suggestions
-6. ATS checks
-7. Export PDF/DOCX
-8. Basic dashboard
-
-Defer to Phase 2:
-
-1. Mock interview engine
-2. Networking recommendations
-3. Salary prediction
-4. Auto-apply
-5. Advanced trend analysis
-
-## Delivery Roadmap
-
-1. Week 1-2
-	- Finalize schema, API contracts, parser prototypes.
-2. Week 3-4
-	- Build upload, parsing, and matching services.
-3. Week 5-6
-	- Implement tailoring, ATS checks, and exports.
-4. Week 7-8
-	- Dashboard, learning recommendations, and beta launch.
-
-## Success Metrics
-
-1. Resume-to-job average fit score improvement.
-2. Suggestion acceptance rate.
-3. Interview callback rate uplift (self-reported).
-4. Time-to-tailored-application.
-5. User retention at day 7 and day 30.
-
-## Risks and Mitigations
-
-1. Parsing quality variance
-	- Use hybrid parsing + user correction UI.
-2. Hallucinated suggestions
-	- Add factuality checks and mandatory user confirmation.
-3. Job board compliance constraints
-	- Keep integrations compliant and configurable.
-4. Sensitive personal data
-	- Enforce strict security, minimization, and data controls.
-
-## Local Development (Proposed)
-
-1. Monorepo
-	- apps/web
-	- apps/api
-	- apps/ai-service
-	- packages/shared-types
-2. Tooling
-	- pnpm workspaces, Docker Compose, CI for lint/test/build.
-
-## Next Build Steps
-
-1. Initialize monorepo scaffolding.
-2. Define database schema and migrations.
-3. Implement resume/job parsers with sample fixtures.
-4. Add match scoring endpoint and explainability payload.
-5. Build first UI flow: upload -> parse -> score -> tailor -> export.
+Body:
+
+```json
+{
+  "jobDescriptionText": "..."
+}
+```
+
+Returns keywords and seniority detection.
+
+3. `POST /match/score`
+
+Body:
+
+```json
+{
+  "resumeText": "...",
+  "jobDescriptionText": "..."
+}
+```
+
+Returns fit score, matched/missing skills, recommendations, and score band.
+
+### Tailoring and Writing
+
+1. `POST /resume/tailor`
+
+Generates tailored summary and add/fix highlights.
+
+2. `POST /resume/multi-version`
+
+Returns multiple resume variants (minimalist/modern/creative style outputs).
+
+3. `POST /cover-letter/generate`
+
+Generates a tailored cover letter.
+
+4. `POST /content/paraphrase`
+
+Body:
+
+```json
+{
+  "text": "Responsible for ..."
+}
+```
+
+Returns improved phrasing.
+
+### ATS and Skill Intelligence
+
+1. `POST /ats/check`
+
+Checks ATS readiness and returns score and warnings.
+
+2. `POST /keyword-density`
+
+Returns underused/overused/balanced keyword counts.
+
+3. `POST /soft-skills/analyze`
+
+Returns detected soft skills and rewrite tips.
+
+4. `POST /skills/roadmap`
+
+Returns monthly upskilling roadmap based on gaps.
+
+### Interview and Career Guidance
+
+1. `POST /interview/questions`
+
+Generates likely interview questions.
+
+2. `POST /career/suggestions`
+
+Suggests potential roles based on resume profile.
+
+3. `POST /career/articles`
+
+Returns curated links on how to get into the target role.
+
+### Networking, Salary, and Planning
+
+1. `POST /company/research`
+
+Returns culture/tone guidance.
+
+2. `POST /networking/recommendations`
+
+Returns outreach strategy and message template.
+
+3. `POST /salary/estimate`
+
+Returns estimated salary range and benefits.
+
+4. `POST /notifications/recommend`
+
+Returns reminder suggestions.
+
+5. `POST /dashboard/summary`
+
+Returns KPI summary used by dashboard cards.
+
+### Online Hiring Search (Location Visibility)
+
+1. `POST /jobs/online-search`
+
+Body:
+
+```json
+{
+  "query": "full stack engineer",
+  "limit": 8
+}
+```
+
+Returns jobs with location fields.
+
+If live data source is empty/unavailable, fallback sample opportunities are returned so UI remains usable.
+
+### Tracking Data
+
+1. `POST /applications`
+
+Add application record.
+
+2. `GET /applications`
+
+Read application list.
+
+3. `POST /resume/versions`
+
+Save resume version.
+
+4. `GET /resume/versions`
+
+Read saved versions.
+
+## Example cURL Calls
+
+### Match score
+
+```bash
+curl -sS -X POST http://localhost:4000/match/score \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "resumeText":"Engineer with React Node AWS testing experience.",
+    "jobDescriptionText":"Looking for full stack engineer with React TypeScript Node AWS and collaboration."
+  }'
+```
+
+### Online hiring search
+
+```bash
+curl -sS -X POST http://localhost:4000/jobs/online-search \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"frontend engineer","limit":5}'
+```
+
+### Career articles
+
+```bash
+curl -sS -X POST http://localhost:4000/career/articles \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "roleTitle":"frontend engineer",
+    "jobDescriptionText":"Need React TypeScript UI testing and design collaboration"
+  }'
+```
+
+## Typical App Flows
+
+### Wizard flow
+
+1. Upload/paste resume.
+2. Add target job description.
+3. Run AI suggestions.
+4. Review tailored output and gaps.
+5. Generate cover letter and track application.
+
+### Job discovery flow
+
+1. Go to Job Matches tab.
+2. Enter query in Job Search Query.
+3. Click Search Hiring Locations.
+4. Review company + location cards.
+
+### Learning flow
+
+1. Run AI suggestions.
+2. Open Learning tab.
+3. Use roadmap, project optimizer, and interview coach outputs.
+
+## Debugging and Troubleshooting
+
+### 1) Port already in use
+
+Symptoms:
+
+1. `EADDRINUSE` on API port 4000
+2. AI service `[Errno 98] Address already in use`
+
+Fix:
+
+```bash
+lsof -i :4000 -sTCP:LISTEN -n -P
+lsof -i :8000 -sTCP:LISTEN -n -P
+lsof -i :5173 -sTCP:LISTEN -n -P
+kill <pid1> <pid2> ...
+npm run dev
+```
+
+### 2) Build errors
+
+Run:
+
+```bash
+npm run build -w @resumatch/web
+node --check apps/api/src/index.js
+```
+
+### 3) API not responding
+
+Check:
+
+```bash
+curl -sS http://localhost:4000/health
+curl -sS http://localhost:8000/health
+```
+
+### 4) Online job search returns empty jobs
+
+The app includes a fallback list if live provider returns no matches.
+
+This keeps the UI operational and testable.
+
+## Screenshots
+
+Latest captures include:
+
+1. `screenshots/resumatch-cleaner-rich-desktop.png`
+2. `screenshots/resumatch-cleaner-rich-mobile.png`
+3. `screenshots/resumatch-jobs-articles-desktop.png`
+4. `screenshots/resumatch-jobs-articles-mobile.png`
+
+## Development Notes
+
+Current app is optimized for rapid iteration and local prototyping.
+
+Recommended next improvements:
+
+1. Add persistent database (PostgreSQL) for users and history.
+2. Add auth (email/OAuth) and role-based permissions.
+3. Replace sample/fallback jobs with multiple live providers and ranking.
+4. Add richer charting for trends and conversion metrics.
+5. Add proper PDF/DOCX parsing pipeline beyond TXT/MD direct parsing.
+
+## License
+
+No license file is currently defined in this repository.

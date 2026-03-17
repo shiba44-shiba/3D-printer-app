@@ -97,6 +97,45 @@ type ResumeVersion = {
   jobDescriptionText: string;
 };
 
+type MultiVersion = {
+  id: string;
+  title: string;
+  summary: string;
+  focus: string[];
+};
+
+type NetworkingPayload = {
+  targets: Array<{
+    type: string;
+    suggestion: string;
+  }>;
+  outreachTemplate: string;
+};
+
+type DashboardSummary = {
+  kpis: {
+    matchScore: number;
+    atsScore: number;
+    readinessScore: number;
+    missingSkills: number;
+  };
+};
+
+type OnlineJob = {
+  title: string;
+  company: string;
+  location: string;
+  category: string;
+  publicationDate: string;
+  url: string;
+};
+
+type CareerArticle = {
+  title: string;
+  source: string;
+  url: string;
+};
+
 const tabs: Array<{ key: TabKey; label: string }> = [
   { key: "resume", label: "Resume" },
   { key: "job", label: "Job Matches" },
@@ -161,6 +200,12 @@ export default function App() {
   const [paraphrasedText, setParaphrasedText] = useState("");
   const [companyResearch, setCompanyResearch] = useState<{ estimatedCulture: string; resumeToneRecommendation: string; notes: string[] } | null>(null);
   const [salaryEstimate, setSalaryEstimate] = useState<{ rangeLow: number; rangeHigh: number; currency: string; estimatedBenefits: string[] } | null>(null);
+  const [multiVersions, setMultiVersions] = useState<MultiVersion[]>([]);
+  const [networking, setNetworking] = useState<NetworkingPayload | null>(null);
+  const [dashboardSummary, setDashboardSummary] = useState<DashboardSummary | null>(null);
+  const [jobSearchQuery, setJobSearchQuery] = useState("full stack engineer");
+  const [onlineJobs, setOnlineJobs] = useState<OnlineJob[]>([]);
+  const [articleLinks, setArticleLinks] = useState<CareerArticle[]>([]);
 
   const [applications, setApplications] = useState<AppRecord[]>([]);
   const [versions, setVersions] = useState<ResumeVersion[]>([]);
@@ -350,7 +395,67 @@ export default function App() {
       setProjectSuggestions(projectPayload.suggestions || []);
       setNotifications([...(notificationPayload.notifications || []), ...(softPayload.rewriteTips || [])]);
       setSalaryEstimate(salaryPayload);
+      const summaryPayload = await apiPost<DashboardSummary>(
+        "/api/dashboard/summary",
+        { resumeText, jobDescriptionText: jobText },
+        "Dashboard Summary"
+      );
+      setDashboardSummary(summaryPayload);
       setActiveTab("analytics");
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Unknown error");
+    }
+  }
+
+  async function runMultiVersionGenerator() {
+    if (!canUseResumeAndJob) return;
+    try {
+      const payload = await apiPost<{ versions: MultiVersion[] }>(
+        "/api/resume/multi-version",
+        { resumeText, jobDescriptionText: jobText },
+        "Multi-Version Generator"
+      );
+      setMultiVersions(payload.versions || []);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Unknown error");
+    }
+  }
+
+  async function runNetworkingRecommendations() {
+    if (!canUseResumeAndJob) return;
+    try {
+      const payload = await apiPost<NetworkingPayload>(
+        "/api/networking/recommendations",
+        { companyName, jobDescriptionText: jobText },
+        "Networking AI"
+      );
+      setNetworking(payload);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Unknown error");
+    }
+  }
+
+  async function runOnlineHiringSearch() {
+    try {
+      const payload = await apiPost<{ jobs: OnlineJob[] }>(
+        "/api/jobs/online-search",
+        { query: jobSearchQuery, limit: 8 },
+        "Online Job Search"
+      );
+      setOnlineJobs(payload.jobs || []);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Unknown error");
+    }
+  }
+
+  async function runCareerArticles() {
+    try {
+      const payload = await apiPost<{ articles: CareerArticle[] }>(
+        "/api/career/articles",
+        { roleTitle: jobSearchQuery, jobDescriptionText: jobText },
+        "Career Article Links"
+      );
+      setArticleLinks(payload.articles || []);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unknown error");
     }
@@ -483,6 +588,25 @@ export default function App() {
       {busyAction && <p className="status">Running: {busyAction}</p>}
       {error && <p className="error">{error}</p>}
 
+      <section className="kpi-row">
+        <article className="kpi-card">
+          <h3>Match</h3>
+          <p>{dashboardSummary?.kpis.matchScore ?? match?.fitScore ?? 0}/100</p>
+        </article>
+        <article className="kpi-card">
+          <h3>ATS</h3>
+          <p>{dashboardSummary?.kpis.atsScore ?? ats?.atsScore ?? 0}/100</p>
+        </article>
+        <article className="kpi-card">
+          <h3>Readiness</h3>
+          <p>{dashboardSummary?.kpis.readinessScore ?? 0}/100</p>
+        </article>
+        <article className="kpi-card">
+          <h3>Skill Gaps</h3>
+          <p>{dashboardSummary?.kpis.missingSkills ?? match?.missingSkills.length ?? 0}</p>
+        </article>
+      </section>
+
       {activeTab === "resume" && (
         <section className="layout-two">
           <article className="panel">
@@ -494,6 +618,7 @@ export default function App() {
             <div className="row">
               <button type="button" onClick={runResumeParse} disabled={!canUseResumeOnly || Boolean(busyAction)}>Parse Resume</button>
               <button type="button" onClick={saveResumeVersion} disabled={!canUseResumeAndJob || Boolean(busyAction)}>Save Version</button>
+              <button type="button" onClick={runMultiVersionGenerator} disabled={!canUseResumeAndJob || Boolean(busyAction)}>Generate Multi Versions</button>
             </div>
             <label>
               Version Title
@@ -532,6 +657,19 @@ export default function App() {
               ))}
             </ul>
           </article>
+
+          <article className="panel">
+            <h2>Multi-Version AI</h2>
+            {multiVersions.length === 0 && <p>Generate multiple resume variants for different application styles.</p>}
+            <ul>
+              {multiVersions.map((version) => (
+                <li key={version.id}>
+                  <strong>{version.title}</strong>: {version.summary}
+                  <div className="chips">{version.focus.map((tag) => <span key={`${version.id}-${tag}`}>{tag}</span>)}</div>
+                </li>
+              ))}
+            </ul>
+          </article>
         </section>
       )}
 
@@ -551,7 +689,14 @@ export default function App() {
             <div className="row">
               <button type="button" onClick={runJobAnalyze} disabled={!canUseResumeAndJob || Boolean(busyAction)}>Analyze Job</button>
               <button type="button" onClick={runAISuggestions} disabled={!canUseResumeAndJob || Boolean(busyAction)}>Run AI Suggestions</button>
+              <button type="button" onClick={runNetworkingRecommendations} disabled={!canUseResumeAndJob || Boolean(busyAction)}>Networking AI</button>
+              <button type="button" onClick={runOnlineHiringSearch} disabled={Boolean(busyAction)}>Search Hiring Locations</button>
+              <button type="button" onClick={runCareerArticles} disabled={Boolean(busyAction)}>Career Articles</button>
             </div>
+            <label>
+              Job Search Query
+              <input value={jobSearchQuery} onChange={(event) => setJobSearchQuery(event.target.value)} />
+            </label>
           </article>
 
           <article className="panel">
@@ -587,6 +732,53 @@ export default function App() {
                 <p><strong>Salary AI:</strong> {salaryEstimate.currency} {salaryEstimate.rangeLow.toLocaleString()} - {salaryEstimate.rangeHigh.toLocaleString()}</p>
                 <p>{salaryEstimate.estimatedBenefits.join(", ")}</p>
               </div>
+            )}
+
+            {networking && (
+              <div className="note">
+                <p><strong>Networking Recommendations</strong></p>
+                <ul>
+                  {networking.targets.map((item) => (
+                    <li key={item.type}><strong>{item.type}:</strong> {item.suggestion}</li>
+                  ))}
+                </ul>
+                <p>{networking.outreachTemplate}</p>
+              </div>
+            )}
+          </article>
+
+          <article className="panel">
+            <h2>Where Companies Are Hiring</h2>
+            {onlineJobs.length === 0 ? (
+              <p>Run Search Hiring Locations to pull live opportunities and locations from online job boards.</p>
+            ) : (
+              <ul className="job-list">
+                {onlineJobs.map((job) => (
+                  <li key={`${job.company}-${job.title}-${job.publicationDate}`}>
+                    <div>
+                      <strong>{job.title}</strong>
+                      <p>{job.company} • {job.location}</p>
+                    </div>
+                    <a href={job.url} target="_blank" rel="noreferrer">View</a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </article>
+
+          <article className="panel">
+            <h2>How to Get Into This Job</h2>
+            {articleLinks.length === 0 ? (
+              <p>Run Career Articles to get role-relevant guidance links.</p>
+            ) : (
+              <ul className="article-list">
+                {articleLinks.map((article) => (
+                  <li key={article.url}>
+                    <a href={article.url} target="_blank" rel="noreferrer">{article.title}</a>
+                    <span>{article.source}</span>
+                  </li>
+                ))}
+              </ul>
             )}
           </article>
         </section>
